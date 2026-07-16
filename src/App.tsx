@@ -4,6 +4,7 @@ import { BookOpen, Brain, ChevronRight } from "lucide-react";
 import wordBankJson from "./data/ielts-words.json";
 import { getTodayLearnedIds } from "./domain/progress";
 import { selectReviewQueue } from "./domain/scheduler";
+import { applyTheme, loadTheme, saveTheme, type Theme } from "./domain/theme";
 import type { AppData, WordEntry } from "./domain/types";
 import { LearnView } from "./components/LearnView";
 import { ReviewView } from "./components/ReviewView";
@@ -17,8 +18,13 @@ const wordBank = wordBankJson as WordEntry[];
 export default function App() {
   const [data, setData] = useState<AppData>(() => loadAppData());
   const [mode, setMode] = useState<AppMode>("home");
+  const [theme, setTheme] = useState<Theme>(() => loadTheme());
 
   useEffect(() => saveAppData(data), [data]);
+  useEffect(() => {
+    applyTheme(theme);
+    saveTheme(theme);
+  }, [theme]);
 
   const stats = useMemo(() => {
     const progress = Object.values(data.progress);
@@ -36,7 +42,15 @@ export default function App() {
   };
 
   return (
-    <WorkspaceChrome mode={mode} stats={stats} onSelectMode={selectMode}>
+    <WorkspaceChrome
+      mode={mode}
+      stats={stats}
+      theme={theme}
+      onSelectMode={selectMode}
+      onToggleTheme={() =>
+        setTheme((current) => current === "dark" ? "light" : "dark")
+      }
+    >
       {mode === "home" && <HomeView stats={stats} onSelectMode={selectMode} />}
       {mode === "learn" && (
         <LearnView data={data} wordBank={wordBank} onDataChange={setData} />
@@ -52,6 +66,7 @@ export default function App() {
     </WorkspaceChrome>
   );
 }
+
 
 interface HomeViewProps {
   stats: { learned: number; today: number; due: number };
@@ -97,4 +112,3 @@ function HomeView({ stats, onSelectMode }: HomeViewProps) {
     </section>
   );
 }
-

@@ -5,19 +5,24 @@ import {
   Braces,
   Home,
   Minus,
+  Moon,
   RotateCcw,
   Square,
+  Sun,
   X,
   ZoomIn,
   ZoomOut,
 } from "lucide-react";
 
 import type { AppMode } from "../App";
+import type { Theme } from "../domain/theme";
 
 interface WorkspaceChromeProps {
   mode: AppMode;
   stats: { learned: number; today: number; due: number };
+  theme: Theme;
   onSelectMode: (mode: AppMode) => void;
+  onToggleTheme: () => void;
   children: ReactNode;
 }
 
@@ -30,7 +35,9 @@ const titles: Record<AppMode, string> = {
 export function WorkspaceChrome({
   mode,
   stats,
+  theme,
   onSelectMode,
+  onToggleTheme,
   children,
 }: WorkspaceChromeProps) {
   return (
@@ -41,6 +48,12 @@ export function WorkspaceChrome({
           <IconButton label="缩小界面" onClick={() => window.desktop?.zoomOut()}><ZoomOut /></IconButton>
           <IconButton label="重置缩放" onClick={() => window.desktop?.resetZoom()}><RotateCcw /></IconButton>
           <IconButton label="放大界面" onClick={() => window.desktop?.zoomIn()}><ZoomIn /></IconButton>
+          <IconButton
+            label={theme === "dark" ? "切换亮色模式" : "切换暗色模式"}
+            onClick={onToggleTheme}
+          >
+            {theme === "dark" ? <Sun /> : <Moon />}
+          </IconButton>
           <span className="tool-divider" />
           <IconButton label="最小化" onClick={() => window.desktop?.minimize()}><Minus /></IconButton>
           <IconButton label="最大化" onClick={() => window.desktop?.toggleMaximize()}><Square /></IconButton>
@@ -88,4 +101,3 @@ function IconButton({ label, onClick, children, className = "" }: ButtonProps) {
 function RailButton({ label, active, onClick, children }: ButtonProps) {
   return <button className={`rail-button ${active ? "active" : ""}`} type="button" aria-label={label} title={label} onClick={onClick}>{children}</button>;
 }
-

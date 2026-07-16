@@ -1,5 +1,5 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
-import { beforeEach, describe, expect, it } from "vitest";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import App from "../src/App";
 import { completeLearning, createEmptyAppData } from "../src/domain/progress";
@@ -7,6 +7,20 @@ import { saveAppData } from "../src/storage/app-storage";
 
 describe("application mode selection", () => {
   beforeEach(() => localStorage.clear());
+  afterEach(() => cleanup());
+
+  it("switches between dark and light themes from the title bar", () => {
+    render(<App />);
+
+    expect(document.documentElement.dataset.theme).toBe("dark");
+    fireEvent.click(screen.getByRole("button", { name: "切换亮色模式" }));
+    expect(document.documentElement.dataset.theme).toBe("light");
+    expect(localStorage.getItem("ielts-workbench:theme")).toBe("light");
+
+    fireEvent.click(screen.getByRole("button", { name: "切换暗色模式" }));
+    expect(document.documentElement.dataset.theme).toBe("dark");
+    expect(localStorage.getItem("ielts-workbench:theme")).toBe("dark");
+  });
 
   it("opens learning mode from the workbench home", () => {
     render(<App />);

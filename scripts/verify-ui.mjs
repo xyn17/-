@@ -1,5 +1,5 @@
 import { createRequire } from "node:module";
-import { mkdir, readFile, stat } from "node:fs/promises";
+import { mkdir, readFile, rm, stat } from "node:fs/promises";
 import path from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
@@ -16,6 +16,8 @@ const outputDirectory = path.resolve(
 );
 
 await mkdir(outputDirectory, { recursive: true });
+const profileDirectory = path.join(outputDirectory, "profile");
+await rm(profileDirectory, { recursive: true, force: true });
 const wordBank = JSON.parse(
   await readFile(path.join(projectRoot, "src", "data", "ielts-words.json"), "utf8"),
 );
@@ -25,8 +27,8 @@ const consoleProblems = [];
 const electronApp = await electron.launch({
   executablePath: electronExecutable,
   args: packagedExecutable
-    ? [`--user-data-dir=${path.join(outputDirectory, "profile")}`]
-    : [projectRoot],
+    ? [`--user-data-dir=${profileDirectory}`]
+    : [projectRoot, `--user-data-dir=${profileDirectory}`],
   cwd: projectRoot,
   env: { ...process.env, VITE_DEV_SERVER_URL: "" },
 });
@@ -58,6 +60,25 @@ try {
   const defaultScreenshot = path.join(outputDirectory, "ielts-workbench-default.png");
   await page.screenshot({ path: defaultScreenshot });
 
+  if (await page.evaluate(() => document.documentElement.dataset.theme) !== "dark") {
+    throw new Error("The default theme should be dark.");
+  }
+  await page.getByRole("button", { name: "切换亮色模式" }).click();
+  if (await page.evaluate(() => document.documentElement.dataset.theme) !== "light") {
+    throw new Error("The light theme toggle did not update the document root.");
+  }
+  const lightScreenshot = path.join(outputDirectory, "ielts-workbench-light.png");
+  await page.screenshot({ path: lightScreenshot });
+  await page.reload();
+  await page.getByRole("heading", { name: "IELTS Workbench" }).waitFor();
+  if (await page.evaluate(() => document.documentElement.dataset.theme) !== "light") {
+    throw new Error("The light theme preference was not restored after reload.");
+  }
+  await page.getByRole("button", { name: "切换暗色模式" }).click();
+  await page.getByRole("button", { name: "学习模式", exact: true }).click();
+  await page.getByRole("region", { name: "学习模式" }).waitFor();
+  await page.getByLabel("抄写英文单词").waitFor();
+
   await electronApp.evaluate(({ BrowserWindow }) => {
     BrowserWindow.getAllWindows()[0]?.setSize(380, 560);
   });
@@ -82,9 +103,10 @@ try {
   await page.getByText("为每种词性写一项释义").waitFor();
 
   const defaultSize = (await stat(defaultScreenshot)).size;
+  const lightSize = (await stat(lightScreenshot)).size;
   const compactSize = (await stat(compactScreenshot)).size;
   const reviewSize = (await stat(reviewScreenshot)).size;
-  if (defaultSize < 10_000 || compactSize < 10_000 || reviewSize < 10_000) {
+  if (defaultSize < 10_000 || lightSize < 10_000 || compactSize < 10_000 || reviewSize < 10_000) {
     throw new Error("A captured screenshot is unexpectedly small or blank.");
   }
   if (consoleProblems.length > 0) {
@@ -95,6 +117,8 @@ try {
     JSON.stringify({
       defaultScreenshot,
       defaultSize,
+      lightScreenshot,
+      lightSize,
       compactScreenshot,
       compactSize,
       reviewScreenshot,
