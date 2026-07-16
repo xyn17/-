@@ -44,7 +44,7 @@ button { color: inherit; }
 
 .home-view, .study-view { width: min(100%, 760px); min-height: 100%; margin: 0 auto; padding: 24px; }
 .section-heading, .view-heading-row { margin-bottom: 22px; }
-.section-heading h1, .view-heading-row h1 { margin: 4px 0 0; font-size: 24px; line-height: 1.25; font-weight: 600; }
+.section-heading h1 { margin: 4px 0 0; font-size: 24px; line-height: 1.25; font-weight: 600; }
 .eyebrow { color: #d6a85f; font: 700 10px Consolas, monospace; }
 .stats-strip { display: grid; grid-template-columns: repeat(3, 1fr); margin: 0 0 24px; padding: 14px 0; border-top: 1px solid #353535; border-bottom: 1px solid #353535; }
 .stats-strip div { padding: 0 16px; border-right: 1px solid #353535; }

@@ -47,9 +47,9 @@ export function LearnView({ data, wordBank, onDataChange }: LearnViewProps) {
   };
 
   return (
-    <section className="study-view" aria-labelledby="learn-title">
+    <section className="study-view" aria-label="学习模式">
       <div className="view-heading-row">
-        <div><span className="eyebrow">VOCABULARY</span><h1 id="learn-title">学习模式</h1></div>
+        <span className="eyebrow">VOCABULARY</span>
         <div className="segmented-control" aria-label="学习范围">
           <button type="button" className={setName === "new" ? "active" : ""} onClick={() => setSetName("new")}>新词</button>
           <button type="button" className={setName === "today" ? "active" : ""} onClick={() => setSetName("today")}>今日重学</button>
@@ -84,4 +84,3 @@ export function LearnView({ data, wordBank, onDataChange }: LearnViewProps) {
     </section>
   );
 }
-

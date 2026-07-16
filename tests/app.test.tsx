@@ -12,7 +12,8 @@ describe("application mode selection", () => {
     render(<App />);
     fireEvent.click(screen.getByRole("button", { name: "学习模式" }));
 
-    expect(screen.getByRole("heading", { name: "学习模式" })).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "学习模式" })).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "学习模式" })).not.toBeInTheDocument();
     expect(screen.getByLabelText("抄写英文单词")).toBeInTheDocument();
     expect(screen.getByLabelText("抄写全部中文释义")).toBeInTheDocument();
   });
@@ -24,7 +25,8 @@ describe("application mode selection", () => {
     render(<App />);
     fireEvent.click(screen.getByRole("button", { name: "复习模式" }));
 
-    expect(screen.getByRole("heading", { name: "复习模式" })).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "复习模式" })).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "复习模式" })).not.toBeInTheDocument();
     expect(screen.getByText("根据释义默写单词")).toBeInTheDocument();
   });
 });

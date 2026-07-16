@@ -50,9 +50,9 @@ export function ReviewView({ data, wordBank, onDataChange, onOpenLearning }: Rev
   };
 
   return (
-    <section className="study-view" aria-labelledby="review-title">
+    <section className="study-view" aria-label="复习模式">
       <div className="view-heading-row">
-        <div><span className="eyebrow">RECALL QUEUE</span><h1 id="review-title">复习模式</h1></div>
+        <span className="eyebrow">RECALL QUEUE</span>
         {item && <span className={`queue-label ${item.isDue ? "due" : "early"}`}>{item.isDue ? "到期复习" : "自由复习"}</span>}
       </div>
 
@@ -95,4 +95,3 @@ export function ReviewView({ data, wordBank, onDataChange, onOpenLearning }: Rev
     </section>
   );
 }
-

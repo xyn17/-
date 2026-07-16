@@ -42,7 +42,7 @@ try {
 
   await page.getByRole("heading", { name: "IELTS Workbench" }).waitFor();
   await page.getByRole("button", { name: "学习模式", exact: true }).click();
-  await page.getByRole("heading", { name: "学习模式" }).waitFor();
+  await page.getByRole("region", { name: "学习模式" }).waitFor();
   await page.getByLabel("抄写英文单词").waitFor();
 
   const defaultScreenshot = path.join(outputDirectory, "ielts-workbench-default.png");
@@ -62,6 +62,8 @@ try {
   await page.getByRole("button", { name: "检查并继续" }).click();
   await page.getByRole("button", { name: "打开复习模式" }).click();
   await page.getByText("根据释义默写单词").waitFor();
+  const reviewScreenshot = path.join(outputDirectory, "ielts-workbench-review.png");
+  await page.screenshot({ path: reviewScreenshot });
   await page.getByLabel("英文单词").fill("deliberately-wrong");
   await page.getByRole("button", { name: "检查答案" }).click();
   await page.getByText("需要再看一遍").waitFor();
@@ -70,14 +72,24 @@ try {
 
   const defaultSize = (await stat(defaultScreenshot)).size;
   const compactSize = (await stat(compactScreenshot)).size;
-  if (defaultSize < 10_000 || compactSize < 10_000) {
+  const reviewSize = (await stat(reviewScreenshot)).size;
+  if (defaultSize < 10_000 || compactSize < 10_000 || reviewSize < 10_000) {
     throw new Error("A captured screenshot is unexpectedly small or blank.");
   }
   if (consoleProblems.length > 0) {
     throw new Error(`Renderer console is not clean:\n${consoleProblems.join("\n")}`);
   }
 
-  console.log(JSON.stringify({ defaultScreenshot, defaultSize, compactScreenshot, compactSize }));
+  console.log(
+    JSON.stringify({
+      defaultScreenshot,
+      defaultSize,
+      compactScreenshot,
+      compactSize,
+      reviewScreenshot,
+      reviewSize,
+    }),
+  );
 } finally {
   await electronApp.close();
 }
