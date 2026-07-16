@@ -3,7 +3,9 @@ import { Check, CircleAlert, Languages } from "lucide-react";
 
 import { checkLearningCopy } from "../domain/answer";
 import { completeLearning, getTodayLearnedIds } from "../domain/progress";
+import { stopEnglish } from "../domain/speech";
 import type { AppData, WordEntry } from "../domain/types";
+import { SpeechButton } from "./SpeechButton";
 
 interface LearnViewProps {
   data: AppData;
@@ -33,6 +35,8 @@ export function LearnView({ data, wordBank, onDataChange }: LearnViewProps) {
     setHasError(false);
   }, [entry?.id, setName]);
 
+  useEffect(() => () => stopEnglish(), [entry?.id]);
+
   const submit = (event: React.FormEvent) => {
     event.preventDefault();
     if (!entry || !checkLearningCopy({ word: wordCopy, meanings: meaningCopy }, entry)) {
@@ -61,13 +65,28 @@ export function LearnView({ data, wordBank, onDataChange }: LearnViewProps) {
       ) : (
         <form className="study-form" onSubmit={submit}>
           <article className="word-sheet">
-            <div className="word-title"><h2>{entry.word}</h2>{entry.phonetic && <span>/{entry.phonetic}/</span>}</div>
+            <div className="word-title">
+              <div className="spoken-word-line">
+                <h2>{entry.word}</h2>
+                <SpeechButton id={`learn-word:${entry.id}`} text={entry.word} label="单词语音" />
+              </div>
+              {entry.phonetic && <span>/{entry.phonetic}/</span>}
+            </div>
             <div className="meaning-list">
               {entry.meanings.map((group) => (
                 <div className="meaning-row" key={group.pos}><span>{group.pos}</span><p>{group.translations.join("；")}</p></div>
               ))}
             </div>
-            <div className="example-block"><Languages aria-hidden="true" /><div><p>{entry.example}</p><span>{entry.exampleTranslation}</span></div></div>
+            <div className="example-block">
+              <Languages aria-hidden="true" />
+              <div>
+                <div className="example-line">
+                  <p>{entry.example}</p>
+                  <SpeechButton id={`learn-example:${entry.id}`} text={entry.example} label="例句语音" />
+                </div>
+                <span>{entry.exampleTranslation}</span>
+              </div>
+            </div>
           </article>
 
           <div className="copy-fields">

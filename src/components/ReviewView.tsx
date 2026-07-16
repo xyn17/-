@@ -3,7 +3,9 @@ import { AlertCircle, ArrowRight, Check, ThumbsUp } from "lucide-react";
 
 import { checkEnglishAnswer, checkMeaningAnswers } from "../domain/answer";
 import { scheduleReview, selectReviewQueue } from "../domain/scheduler";
+import { stopEnglish } from "../domain/speech";
 import type { AppData, MeaningCheckResult, WordEntry } from "../domain/types";
+import { SpeechButton } from "./SpeechButton";
 
 interface ReviewViewProps {
   data: AppData;
@@ -28,6 +30,8 @@ export function ReviewView({ data, wordBank, onDataChange, onOpenLearning }: Rev
     setMeaningAnswers({});
     setResult(null);
   }, [questionKey]);
+
+  useEffect(() => () => stopEnglish(), [questionKey]);
 
   const submit = (event: React.FormEvent) => {
     event.preventDefault();
@@ -72,7 +76,13 @@ export function ReviewView({ data, wordBank, onDataChange, onOpenLearning }: Rev
           ) : (
             <>
               <p className="question-kind">为每种词性写一项释义</p>
-              <div className="review-word"><strong>{entry.word}</strong>{entry.phonetic && <span>/{entry.phonetic}/</span>}</div>
+              <div className="review-word">
+                <div className="spoken-word-line">
+                  <strong>{entry.word}</strong>
+                  <SpeechButton id={`review-word:${entry.id}`} text={entry.word} label="单词语音" />
+                </div>
+                {entry.phonetic && <span>/{entry.phonetic}/</span>}
+              </div>
               <div className="pos-answer-list">
                 {entry.meanings.map((group) => <label key={group.pos}><span>{group.pos}</span><input aria-label={`${group.pos} 中文释义`} value={meaningAnswers[group.pos] ?? ""} onChange={(event) => setMeaningAnswers((current) => ({ ...current, [group.pos]: event.target.value }))} disabled={!!result} /></label>)}
               </div>
@@ -83,7 +93,16 @@ export function ReviewView({ data, wordBank, onDataChange, onOpenLearning }: Rev
             <button className="primary-button" type="submit"><Check aria-hidden="true" />检查答案</button>
           ) : (
             <div className={`answer-result ${result.correct ? "correct" : "incorrect"}`} role="status">
-              <div className="result-copy">{result.correct ? <Check aria-hidden="true" /> : <AlertCircle aria-hidden="true" />}<div><strong>{result.correct ? "回答正确" : "需要再看一遍"}</strong><span>{entry.word} · {entry.meanings.map((group) => `${group.pos} ${group.translations[0]}`).join(" / ")}</span></div></div>
+              <div className="result-copy">
+                {result.correct ? <Check aria-hidden="true" /> : <AlertCircle aria-hidden="true" />}
+                <div>
+                  <strong>{result.correct ? "回答正确" : "需要再看一遍"}</strong>
+                  <div className="result-answer-line">
+                    <span>{entry.word} · {entry.meanings.map((group) => `${group.pos} ${group.translations[0]}`).join(" / ")}</span>
+                    <SpeechButton id={`review-result:${entry.id}`} text={entry.word} label="单词语音" />
+                  </div>
+                </div>
+              </div>
               <div className="result-actions">
                 {!result.correct && <button className="secondary-button" type="button" onClick={() => finish("correct")}><ThumbsUp aria-hidden="true" />算我答对</button>}
                 <button className="primary-button" type="button" onClick={() => finish(result.correct ? "correct" : "incorrect")}><ArrowRight aria-hidden="true" />下一个</button>

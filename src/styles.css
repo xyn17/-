@@ -66,9 +66,16 @@ button { color: inherit; }
 .segmented-control button { min-width: 58px; height: 28px; padding: 0 9px; border: 0; border-radius: 3px; color: #8f8f8f; background: transparent; font-size: 11px; cursor: pointer; }
 .segmented-control button.active { color: #f2f2f2; background: #343434; }
 .word-sheet { margin: 0 0 22px; }
-.word-title { display: flex; align-items: baseline; gap: 12px; margin-bottom: 14px; }
+.word-title { display: grid; gap: 5px; margin-bottom: 14px; }
 .word-title h2 { min-width: 0; margin: 0; color: #f2f2f2; font: 600 32px/1.15 Consolas, monospace; overflow-wrap: anywhere; }
 .word-title span { color: #9dc98f; font: 13px Consolas, monospace; overflow-wrap: anywhere; }
+.spoken-word-line { min-width: 0; display: flex; align-items: center; gap: 10px; }
+.spoken-word-line h2, .spoken-word-line strong { min-width: 0; overflow-wrap: anywhere; }
+.speech-button { flex: 0 0 30px; width: 30px; height: 30px; display: grid; place-items: center; padding: 0; border: 1px solid #414141; border-radius: 4px; color: #9dc98f; background: #202020; cursor: pointer; }
+.speech-button:hover { border-color: #718e68; background: #292929; }
+.speech-button.playing { border-color: #d6a85f; color: #d6a85f; }
+.speech-button svg { width: 15px; height: 15px; }
+.spoken-word-line .speech-button { align-self: center; }
 .meaning-list { border-top: 1px solid #383838; }
 .meaning-row { display: grid; grid-template-columns: 54px minmax(0, 1fr); gap: 10px; padding: 9px 0; border-bottom: 1px solid #303030; }
 .meaning-row > span { color: #d6a85f; font: italic 12px Georgia, serif; }
@@ -77,6 +84,9 @@ button { color: inherit; }
 .example-block svg { width: 17px; color: #9dc98f; }
 .example-block p { margin: 0 0 5px; color: #dddddd; font: 13px/1.55 Consolas, monospace; overflow-wrap: anywhere; }
 .example-block span { color: #8f8f8f; font-size: 12px; line-height: 1.55; }
+.example-line { display: flex; align-items: flex-start; gap: 8px; }
+.example-line p { flex: 1; min-width: 0; }
+.example-line .speech-button { margin-top: -4px; }
 .copy-fields { display: grid; gap: 7px; }
 label, .review-form > label { color: #a5a5a5; font-size: 11px; }
 input, textarea { width: 100%; border: 1px solid #414141; border-radius: 4px; color: #f0f0f0; background: #141414; caret-color: #9dc98f; }
@@ -97,7 +107,7 @@ input[aria-invalid="true"], textarea[aria-invalid="true"] { border-color: #b9655
 .queue-label.due { border-color: #9a7047; color: #e6ad74; }
 .question-kind { margin: 0 0 13px; color: #9b9b9b; font: 12px Consolas, monospace; }
 .review-prompt { margin-bottom: 20px; }
-.review-word { display: flex; align-items: baseline; gap: 12px; margin: 5px 0 22px; }
+.review-word { display: grid; gap: 5px; margin: 5px 0 22px; }
 .review-word strong { color: #f3f3f3; font: 600 34px Consolas, monospace; overflow-wrap: anywhere; }
 .review-word span { color: #9dc98f; font: 13px Consolas, monospace; }
 .pos-answer-list { display: grid; gap: 10px; }
@@ -110,9 +120,11 @@ input[aria-invalid="true"], textarea[aria-invalid="true"] { border-color: #b9655
 .result-copy > svg { width: 19px; }
 .correct .result-copy > svg { color: #9dc98f; }
 .incorrect .result-copy > svg { color: #e4948c; }
-.result-copy div { display: grid; gap: 5px; }
+.result-copy > div { display: grid; gap: 5px; }
 .result-copy strong { font-size: 13px; }
 .result-copy span { color: #a4a4a4; font-size: 12px; line-height: 1.5; overflow-wrap: anywhere; }
+.result-answer-line { display: flex; align-items: center; gap: 8px; }
+.result-answer-line span { flex: 1; min-width: 0; }
 .result-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; }
 .result-actions .primary-button { margin-top: 0; }
 .empty-state { min-height: 210px; display: grid; place-items: center; align-content: center; gap: 12px; color: #818181; text-align: center; }
@@ -133,7 +145,6 @@ input[aria-invalid="true"], textarea[aria-invalid="true"] { border-color: #b9655
   .home-view, .study-view { padding: 16px; }
   .view-heading-row { align-items: flex-start; flex-direction: column; }
   .stats-strip div { padding: 0 10px; }
-  .word-title { display: grid; gap: 5px; }
   .word-title h2, .review-word strong { font-size: 28px; }
   .result-actions { flex-direction: column; }
   .result-actions button { width: 100%; }

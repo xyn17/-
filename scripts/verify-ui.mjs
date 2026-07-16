@@ -44,6 +44,16 @@ try {
   await page.getByRole("button", { name: "学习模式", exact: true }).click();
   await page.getByRole("region", { name: "学习模式" }).waitFor();
   await page.getByLabel("抄写英文单词").waitFor();
+  await page.getByRole("button", { name: "播放单词语音" }).click();
+  await page.getByRole("button", { name: "停止单词语音" }).waitFor();
+  await page.getByRole("button", { name: "停止单词语音" }).click();
+  await page.getByRole("button", { name: "播放单词语音" }).waitFor();
+  const nativeSpeechPlayed = await page.evaluate(() =>
+    window.desktop.speakEnglish("ability"),
+  );
+  if (!nativeSpeechPlayed) {
+    throw new Error("Windows System.Speech playback did not complete successfully.");
+  }
 
   const defaultScreenshot = path.join(outputDirectory, "ielts-workbench-default.png");
   await page.screenshot({ path: defaultScreenshot });
@@ -67,6 +77,7 @@ try {
   await page.getByLabel("英文单词").fill("deliberately-wrong");
   await page.getByRole("button", { name: "检查答案" }).click();
   await page.getByText("需要再看一遍").waitFor();
+  await page.getByRole("button", { name: "播放单词语音" }).waitFor();
   await page.getByRole("button", { name: "算我答对" }).click();
   await page.getByText("为每种词性写一项释义").waitFor();
 
@@ -88,6 +99,7 @@ try {
       compactSize,
       reviewScreenshot,
       reviewSize,
+      nativeSpeechPlayed,
     }),
   );
 } finally {

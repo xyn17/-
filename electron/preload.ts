@@ -7,4 +7,6 @@ contextBridge.exposeInMainWorld("desktop", {
   zoomIn: () => ipcRenderer.send("window:zoom", 0.1),
   zoomOut: () => ipcRenderer.send("window:zoom", -0.1),
   resetZoom: () => ipcRenderer.send("window:reset-zoom"),
+  speakEnglish: (text: string) => ipcRenderer.invoke("speech:play", text) as Promise<boolean>,
+  stopSpeech: () => ipcRenderer.invoke("speech:stop") as Promise<void>,
 });
