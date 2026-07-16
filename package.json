@@ -13,7 +13,8 @@
     "verify:ui": "node scripts/verify-ui.mjs",
     "typecheck": "tsc -b --pretty false && tsc -p tsconfig.electron.json --pretty false",
     "generate:words": "python scripts/build_word_bank.py",
-    "package:win": "npm run build && electron-builder --win portable"
+    "package:win": "npm run build && electron-builder --win",
+    "package:installer": "npm run build && electron-builder --win nsis"
   },
   "build": {
     "appId": "local.ielts.workbench",
@@ -27,8 +28,18 @@
       "package.json"
     ],
     "win": {
-      "target": "portable",
+      "target": ["portable", "nsis"],
       "artifactName": "IELTS-Workbench-${version}.${ext}"
+    },
+    "nsis": {
+      "artifactName": "IELTS-Workbench-${version}-Setup.${ext}",
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "IELTS Workbench",
+      "deleteAppDataOnUninstall": false
     }
   },
   "dependencies": {
