@@ -103,23 +103,57 @@ try {
     .getByLabel("抄写全部中文释义")
     .fill(firstWord.meanings.flatMap((group) => group.translations).join("；"));
   await page.getByRole("button", { name: "下一个" }).click();
+  await page.getByRole("heading", { name: secondWord.word }).waitFor();
+  await page.getByRole("button", { name: "跳过" }).click();
   await page.getByRole("button", { name: "打开复习模式" }).click();
   await page.getByText("根据释义默写单词").waitFor();
+  await page.getByRole("button", { name: "上一个" }).waitFor();
+  await page.getByRole("button", { name: "不会" }).waitFor();
+  await page.getByRole("button", { name: "下一个" }).waitFor();
   const reviewScreenshot = path.join(outputDirectory, "ielts-workbench-review.png");
   await page.screenshot({ path: reviewScreenshot });
   await page.getByLabel("英文单词").fill("deliberately-wrong");
-  await page.getByRole("button", { name: "检查答案" }).click();
+  await page.getByRole("button", { name: "下一个" }).click();
   await page.getByText("需要再看一遍").waitFor();
+  await page.getByText(
+    `${firstWord.word} · ${firstWord.meanings.map((group) => `${group.pos} ${group.translations.join("；")}`).join(" / ")}`,
+    { exact: true },
+  ).waitFor();
   await page.getByRole("button", { name: "播放单词语音" }).waitFor();
+  await page.getByRole("button", { name: "我没答对" }).waitFor();
+  const reviewResultScreenshot = path.join(
+    outputDirectory,
+    "ielts-workbench-review-result.png",
+  );
+  await page.getByRole("button", { name: "我没答对" }).scrollIntoViewIfNeeded();
+  await page.screenshot({ path: reviewResultScreenshot });
   await page.getByRole("button", { name: "算我答对" }).click();
-  await page.getByText("为每种词性写一项释义").waitFor();
+  await page.getByRole("button", { name: "不会" }).click();
+  await page.getByText("已记为没答对").waitFor();
+  await page.getByText(
+    `${secondWord.word} · ${secondWord.meanings.map((group) => `${group.pos} ${group.translations.join("；")}`).join(" / ")}`,
+    { exact: true },
+  ).waitFor();
+  if (await page.getByRole("button", { name: "算我答对" }).count() !== 0 || await page.getByRole("button", { name: "我没答对" }).count() !== 0) {
+    throw new Error("The unknown-answer state should only show previous and next actions.");
+  }
+  const reviewUnknownScreenshot = path.join(
+    outputDirectory,
+    "ielts-workbench-review-unknown.png",
+  );
+  await page.getByRole("button", { name: "下一个" }).scrollIntoViewIfNeeded();
+  await page.screenshot({ path: reviewUnknownScreenshot });
+  await page.getByRole("button", { name: "下一个" }).click();
+  await page.locator(".review-word strong").getByText(firstWord.word, { exact: true }).waitFor();
 
   const defaultSize = (await stat(defaultScreenshot)).size;
   const lightSize = (await stat(lightScreenshot)).size;
   const compactSize = (await stat(compactScreenshot)).size;
   const learningActionsSize = (await stat(learningActionsScreenshot)).size;
   const reviewSize = (await stat(reviewScreenshot)).size;
-  if (defaultSize < 10_000 || lightSize < 10_000 || compactSize < 10_000 || learningActionsSize < 10_000 || reviewSize < 10_000) {
+  const reviewResultSize = (await stat(reviewResultScreenshot)).size;
+  const reviewUnknownSize = (await stat(reviewUnknownScreenshot)).size;
+  if (defaultSize < 10_000 || lightSize < 10_000 || compactSize < 10_000 || learningActionsSize < 10_000 || reviewSize < 10_000 || reviewResultSize < 10_000 || reviewUnknownSize < 10_000) {
     throw new Error("A captured screenshot is unexpectedly small or blank.");
   }
   if (consoleProblems.length > 0) {
@@ -138,6 +172,10 @@ try {
       learningActionsSize,
       reviewScreenshot,
       reviewSize,
+      reviewResultScreenshot,
+      reviewResultSize,
+      reviewUnknownScreenshot,
+      reviewUnknownSize,
       nativeSpeechPlayed,
     }),
   );

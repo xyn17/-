@@ -1,10 +1,24 @@
 import { useEffect, useMemo, useState } from "react";
-import { AlertCircle, ArrowRight, Check, ThumbsUp } from "lucide-react";
+import {
+  AlertCircle,
+  ArrowLeft,
+  ArrowRight,
+  Check,
+  CircleHelp,
+  ThumbsDown,
+  ThumbsUp,
+} from "lucide-react";
 
 import { checkEnglishAnswer, checkMeaningAnswers } from "../domain/answer";
 import { scheduleReview, selectReviewQueue } from "../domain/scheduler";
 import { stopEnglish } from "../domain/speech";
-import type { AppData, MeaningCheckResult, WordEntry } from "../domain/types";
+import type {
+  AppData,
+  MeaningCheckResult,
+  ReviewQueueItem,
+  WordEntry,
+  WordProgress,
+} from "../domain/types";
 import { SpeechButton } from "./SpeechButton";
 
 interface ReviewViewProps {
@@ -14,14 +28,25 @@ interface ReviewViewProps {
   onOpenLearning: () => void;
 }
 
+interface ReviewHistoryEntry {
+  item: ReviewQueueItem;
+  progress: WordProgress;
+}
+
 export function ReviewView({ data, wordBank, onDataChange, onOpenLearning }: ReviewViewProps) {
   const [wordAnswer, setWordAnswer] = useState("");
   const [meaningAnswers, setMeaningAnswers] = useState<Record<string, string>>({});
   const [result, setResult] = useState<MeaningCheckResult | null>(null);
+  const [resultMode, setResultMode] = useState<"checked" | "unknown" | null>(null);
+  const [heldItem, setHeldItem] = useState<ReviewQueueItem | null>(null);
+  const [forcedItem, setForcedItem] = useState<ReviewQueueItem | null>(null);
+  const [lastCompletedWordId, setLastCompletedWordId] = useState<string | null>(null);
+  const [history, setHistory] = useState<ReviewHistoryEntry[]>([]);
 
   const wordById = useMemo(() => new Map(wordBank.map((entry) => [entry.id, entry])), [wordBank]);
   const queue = selectReviewQueue(Object.values(data.progress), new Date());
-  const item = queue[0];
+  const nextDifferentWord = queue.find((candidate) => candidate.wordId !== lastCompletedWordId);
+  const item = heldItem ?? forcedItem ?? nextDifferentWord ?? queue[0];
   const entry = item ? wordById.get(item.wordId) : undefined;
   const questionKey = item ? `${item.wordId}:${item.direction}:${item.dueAt}` : "empty";
 
@@ -29,6 +54,7 @@ export function ReviewView({ data, wordBank, onDataChange, onOpenLearning }: Rev
     setWordAnswer("");
     setMeaningAnswers({});
     setResult(null);
+    setResultMode(null);
   }, [questionKey]);
 
   useEffect(() => () => stopEnglish(), [questionKey]);
@@ -36,6 +62,7 @@ export function ReviewView({ data, wordBank, onDataChange, onOpenLearning }: Rev
   const submit = (event: React.FormEvent) => {
     event.preventDefault();
     if (!entry || !item || result) return;
+    setResultMode("checked");
     setResult(
       item.direction === "translationToWord"
         ? { correct: checkEnglishAnswer(wordAnswer, entry), incorrectParts: [] }
@@ -43,14 +70,56 @@ export function ReviewView({ data, wordBank, onDataChange, onOpenLearning }: Rev
     );
   };
 
-  const finish = (answerResult: "correct" | "incorrect") => {
+  const finish = (answerResult: "correct" | "incorrect", holdCurrent = false) => {
     if (!item) return;
+    const progressBeforeReview = data.progress[item.wordId];
+    if (!progressBeforeReview) return;
+
+    if (holdCurrent) setHeldItem(item);
+    setForcedItem(null);
+    setLastCompletedWordId(item.wordId);
+    setHistory((current) => [...current, { item, progress: progressBeforeReview }]);
     onDataChange((current) => {
       const progress = current.progress[item.wordId];
       return progress
         ? { ...current, progress: { ...current.progress, [item.wordId]: scheduleReview(progress, item.direction, answerResult, new Date()) } }
         : current;
     });
+  };
+
+  const revealAnswer = () => {
+    if (!entry || result) return;
+    setResultMode("unknown");
+    setResult({
+      correct: false,
+      incorrectParts: entry.meanings.map((group) => group.pos),
+    });
+    finish("incorrect", true);
+  };
+
+  const advanceAfterUnknown = () => {
+    setHeldItem(null);
+    setResult(null);
+    setResultMode(null);
+  };
+
+  const goPrevious = () => {
+    const previous = history[history.length - 1];
+    if (!previous) return;
+
+    setHeldItem(null);
+    setForcedItem(previous.item);
+    setLastCompletedWordId(null);
+    setResult(null);
+    setResultMode(null);
+    setHistory((current) => current.slice(0, -1));
+    onDataChange((current) => ({
+      ...current,
+      progress: {
+        ...current.progress,
+        [previous.progress.wordId]: previous.progress,
+      },
+    }));
   };
 
   return (
@@ -90,23 +159,34 @@ export function ReviewView({ data, wordBank, onDataChange, onOpenLearning }: Rev
           )}
 
           {!result ? (
-            <button className="primary-button" type="submit"><Check aria-hidden="true" />检查答案</button>
+            <div className="study-actions review-question-actions">
+              <button className="secondary-button" type="button" disabled={history.length === 0} onClick={goPrevious}><ArrowLeft aria-hidden="true" />上一个</button>
+              <button className="secondary-button" type="button" onClick={revealAnswer}><CircleHelp aria-hidden="true" />不会</button>
+              <button className="primary-button" type="submit"><ArrowRight aria-hidden="true" />下一个</button>
+            </div>
           ) : (
             <div className={`answer-result ${result.correct ? "correct" : "incorrect"}`} role="status">
               <div className="result-copy">
                 {result.correct ? <Check aria-hidden="true" /> : <AlertCircle aria-hidden="true" />}
                 <div>
-                  <strong>{result.correct ? "回答正确" : "需要再看一遍"}</strong>
+                  <strong>{resultMode === "unknown" ? "已记为没答对" : result.correct ? "回答正确" : "需要再看一遍"}</strong>
                   <div className="result-answer-line">
-                    <span>{entry.word} · {entry.meanings.map((group) => `${group.pos} ${group.translations[0]}`).join(" / ")}</span>
+                    <span>{entry.word} · {entry.meanings.map((group) => `${group.pos} ${group.translations.join("；")}`).join(" / ")}</span>
                     <SpeechButton id={`review-result:${entry.id}`} text={entry.word} label="单词语音" />
                   </div>
                 </div>
               </div>
-              <div className="result-actions">
-                {!result.correct && <button className="secondary-button" type="button" onClick={() => finish("correct")}><ThumbsUp aria-hidden="true" />算我答对</button>}
-                <button className="primary-button" type="button" onClick={() => finish(result.correct ? "correct" : "incorrect")}><ArrowRight aria-hidden="true" />下一个</button>
-              </div>
+              {resultMode === "unknown" ? (
+                <div className="study-actions review-answer-actions">
+                  <button className="secondary-button" type="button" onClick={goPrevious}><ArrowLeft aria-hidden="true" />上一个</button>
+                  <button className="primary-button" type="button" onClick={advanceAfterUnknown}><ArrowRight aria-hidden="true" />下一个</button>
+                </div>
+              ) : (
+                <div className="result-actions">
+                  <button className={result.correct ? "primary-button" : "secondary-button"} type="button" onClick={() => finish("correct")}><ThumbsUp aria-hidden="true" />算我答对</button>
+                  <button className={result.correct ? "secondary-button" : "primary-button"} type="button" onClick={() => finish("incorrect")}><ThumbsDown aria-hidden="true" />我没答对</button>
+                </div>
+              )}
             </div>
           )}
         </form>
