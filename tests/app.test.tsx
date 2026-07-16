@@ -1,0 +1,30 @@
+import { fireEvent, render, screen } from "@testing-library/react";
+import { beforeEach, describe, expect, it } from "vitest";
+
+import App from "../src/App";
+import { completeLearning, createEmptyAppData } from "../src/domain/progress";
+import { saveAppData } from "../src/storage/app-storage";
+
+describe("application mode selection", () => {
+  beforeEach(() => localStorage.clear());
+
+  it("opens learning mode from the workbench home", () => {
+    render(<App />);
+    fireEvent.click(screen.getByRole("button", { name: "学习模式" }));
+
+    expect(screen.getByRole("heading", { name: "学习模式" })).toBeInTheDocument();
+    expect(screen.getByLabelText("抄写英文单词")).toBeInTheDocument();
+    expect(screen.getByLabelText("抄写全部中文释义")).toBeInTheDocument();
+  });
+
+  it("allows voluntary review even when the next due time is in the future", () => {
+    saveAppData(
+      completeLearning(createEmptyAppData(), "ability", new Date(), false),
+    );
+    render(<App />);
+    fireEvent.click(screen.getByRole("button", { name: "复习模式" }));
+
+    expect(screen.getByRole("heading", { name: "复习模式" })).toBeInTheDocument();
+    expect(screen.getByText("根据释义默写单词")).toBeInTheDocument();
+  });
+});

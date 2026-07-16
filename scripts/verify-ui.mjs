@@ -1,0 +1,80 @@
+import { createRequire } from "node:module";
+import { mkdir, readFile, stat } from "node:fs/promises";
+import path from "node:path";
+import process from "node:process";
+import { fileURLToPath } from "node:url";
+
+import { _electron as electron } from "playwright";
+
+const require = createRequire(import.meta.url);
+const electronExecutable = require("electron");
+const scriptDirectory = path.dirname(fileURLToPath(import.meta.url));
+const projectRoot = path.resolve(scriptDirectory, "..");
+const outputDirectory = path.resolve(
+  process.argv[2] ?? path.join(projectRoot, "artifacts", "ui"),
+);
+
+await mkdir(outputDirectory, { recursive: true });
+const wordBank = JSON.parse(
+  await readFile(path.join(projectRoot, "src", "data", "ielts-words.json"), "utf8"),
+);
+const firstWord = wordBank[0];
+
+const consoleProblems = [];
+const electronApp = await electron.launch({
+  executablePath: electronExecutable,
+  args: [projectRoot],
+  cwd: projectRoot,
+  env: { ...process.env, VITE_DEV_SERVER_URL: "" },
+});
+
+try {
+  const page = await electronApp.firstWindow();
+  page.on("console", (message) => {
+    if (["error", "warning"].includes(message.type())) {
+      consoleProblems.push(`${message.type()}: ${message.text()}`);
+    }
+  });
+  page.on("pageerror", (error) => consoleProblems.push(`pageerror: ${error.message}`));
+
+  await page.getByRole("heading", { name: "IELTS Workbench" }).waitFor();
+  await page.getByRole("button", { name: "学习模式", exact: true }).click();
+  await page.getByRole("heading", { name: "学习模式" }).waitFor();
+  await page.getByLabel("抄写英文单词").waitFor();
+
+  const defaultScreenshot = path.join(outputDirectory, "ielts-workbench-default.png");
+  await page.screenshot({ path: defaultScreenshot });
+
+  await electronApp.evaluate(({ BrowserWindow }) => {
+    BrowserWindow.getAllWindows()[0]?.setSize(380, 560);
+  });
+  await page.waitForTimeout(200);
+  const compactScreenshot = path.join(outputDirectory, "ielts-workbench-compact.png");
+  await page.screenshot({ path: compactScreenshot });
+
+  await page.getByLabel("抄写英文单词").fill(firstWord.word);
+  await page
+    .getByLabel("抄写全部中文释义")
+    .fill(firstWord.meanings.flatMap((group) => group.translations).join("；"));
+  await page.getByRole("button", { name: "检查并继续" }).click();
+  await page.getByRole("button", { name: "打开复习模式" }).click();
+  await page.getByText("根据释义默写单词").waitFor();
+  await page.getByLabel("英文单词").fill("deliberately-wrong");
+  await page.getByRole("button", { name: "检查答案" }).click();
+  await page.getByText("需要再看一遍").waitFor();
+  await page.getByRole("button", { name: "算我答对" }).click();
+  await page.getByText("为每种词性写一项释义").waitFor();
+
+  const defaultSize = (await stat(defaultScreenshot)).size;
+  const compactSize = (await stat(compactScreenshot)).size;
+  if (defaultSize < 10_000 || compactSize < 10_000) {
+    throw new Error("A captured screenshot is unexpectedly small or blank.");
+  }
+  if (consoleProblems.length > 0) {
+    throw new Error(`Renderer console is not clean:\n${consoleProblems.join("\n")}`);
+  }
+
+  console.log(JSON.stringify({ defaultScreenshot, defaultSize, compactScreenshot, compactSize }));
+} finally {
+  await electronApp.close();
+}

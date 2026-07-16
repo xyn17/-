@@ -1,0 +1,87 @@
+import { useEffect, useMemo, useState } from "react";
+import { Check, CircleAlert, Languages } from "lucide-react";
+
+import { checkLearningCopy } from "../domain/answer";
+import { completeLearning, getTodayLearnedIds } from "../domain/progress";
+import type { AppData, WordEntry } from "../domain/types";
+
+interface LearnViewProps {
+  data: AppData;
+  wordBank: WordEntry[];
+  onDataChange: React.Dispatch<React.SetStateAction<AppData>>;
+}
+
+export function LearnView({ data, wordBank, onDataChange }: LearnViewProps) {
+  const [setName, setSetName] = useState<"new" | "today">("new");
+  const [repeatIndex, setRepeatIndex] = useState(0);
+  const [wordCopy, setWordCopy] = useState("");
+  const [meaningCopy, setMeaningCopy] = useState("");
+  const [hasError, setHasError] = useState(false);
+
+  const wordById = useMemo(
+    () => new Map(wordBank.map((entry) => [entry.id, entry])),
+    [wordBank],
+  );
+  const todayIds = getTodayLearnedIds(data, new Date());
+  const entry = setName === "new"
+    ? wordBank.find((word) => !data.progress[word.id])
+    : wordById.get(todayIds[repeatIndex % Math.max(todayIds.length, 1)] ?? "");
+
+  useEffect(() => {
+    setWordCopy("");
+    setMeaningCopy("");
+    setHasError(false);
+  }, [entry?.id, setName]);
+
+  const submit = (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!entry || !checkLearningCopy({ word: wordCopy, meanings: meaningCopy }, entry)) {
+      setHasError(true);
+      return;
+    }
+
+    onDataChange((current) =>
+      completeLearning(current, entry.id, new Date(), setName === "today"),
+    );
+    if (setName === "today") setRepeatIndex((index) => index + 1);
+  };
+
+  return (
+    <section className="study-view" aria-labelledby="learn-title">
+      <div className="view-heading-row">
+        <div><span className="eyebrow">VOCABULARY</span><h1 id="learn-title">学习模式</h1></div>
+        <div className="segmented-control" aria-label="学习范围">
+          <button type="button" className={setName === "new" ? "active" : ""} onClick={() => setSetName("new")}>新词</button>
+          <button type="button" className={setName === "today" ? "active" : ""} onClick={() => setSetName("today")}>今日重学</button>
+        </div>
+      </div>
+
+      {!entry ? (
+        <div className="empty-state" role="status"><Check aria-hidden="true" /><h2>{setName === "today" ? "今日还没有已学单词" : "词库已全部完成"}</h2></div>
+      ) : (
+        <form className="study-form" onSubmit={submit}>
+          <article className="word-sheet">
+            <div className="word-title"><h2>{entry.word}</h2>{entry.phonetic && <span>/{entry.phonetic}/</span>}</div>
+            <div className="meaning-list">
+              {entry.meanings.map((group) => (
+                <div className="meaning-row" key={group.pos}><span>{group.pos}</span><p>{group.translations.join("；")}</p></div>
+              ))}
+            </div>
+            <div className="example-block"><Languages aria-hidden="true" /><div><p>{entry.example}</p><span>{entry.exampleTranslation}</span></div></div>
+          </article>
+
+          <div className="copy-fields">
+            <label htmlFor="word-copy">抄写英文单词</label>
+            <input id="word-copy" value={wordCopy} onChange={(event) => setWordCopy(event.target.value)} autoComplete="off" spellCheck={false} aria-invalid={hasError} />
+            <label htmlFor="meaning-copy">抄写全部中文释义</label>
+            <textarea id="meaning-copy" value={meaningCopy} onChange={(event) => setMeaningCopy(event.target.value)} rows={3} aria-invalid={hasError} />
+          </div>
+
+          {hasError && <p className="form-error" role="alert"><CircleAlert aria-hidden="true" />单词或释义尚未完整匹配</p>}
+          <button className="primary-button" type="submit"><Check aria-hidden="true" />检查并继续</button>
+        </form>
+      )}
+    </section>
+  );
+}
+

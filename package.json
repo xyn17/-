@@ -10,6 +10,7 @@
     "build": "tsc -b && vite build && tsc -p tsconfig.electron.json",
     "test": "vitest run",
     "test:watch": "vitest",
+    "verify:ui": "node scripts/verify-ui.mjs",
     "typecheck": "tsc -b --pretty false && tsc -p tsconfig.electron.json --pretty false",
     "generate:words": "python scripts/build_word_bank.py",
     "package:win": "npm run build && electron-builder --win portable"
@@ -47,6 +48,7 @@
     "electron": "43.1.1",
     "electron-builder": "26.15.3",
     "jsdom": "29.1.1",
+    "playwright": "1.61.1",
     "typescript": "7.0.2",
     "vite": "8.1.4",
     "vitest": "4.1.10",
