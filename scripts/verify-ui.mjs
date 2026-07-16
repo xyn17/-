@@ -22,6 +22,7 @@ const wordBank = JSON.parse(
   await readFile(path.join(projectRoot, "src", "data", "ielts-words.json"), "utf8"),
 );
 const firstWord = wordBank[0];
+const secondWord = wordBank[1];
 
 const consoleProblems = [];
 const electronApp = await electron.launch({
@@ -86,11 +87,22 @@ try {
   const compactScreenshot = path.join(outputDirectory, "ielts-workbench-compact.png");
   await page.screenshot({ path: compactScreenshot });
 
+  await page.getByRole("button", { name: "下一个" }).scrollIntoViewIfNeeded();
+  const learningActionsScreenshot = path.join(
+    outputDirectory,
+    "ielts-workbench-learning-actions.png",
+  );
+  await page.screenshot({ path: learningActionsScreenshot });
+  await page.getByRole("button", { name: "跳过" }).click();
+  await page.getByRole("heading", { name: secondWord.word }).waitFor();
+  await page.getByRole("button", { name: "上一个" }).click();
+  await page.getByRole("heading", { name: firstWord.word }).waitFor();
+
   await page.getByLabel("抄写英文单词").fill(firstWord.word);
   await page
     .getByLabel("抄写全部中文释义")
     .fill(firstWord.meanings.flatMap((group) => group.translations).join("；"));
-  await page.getByRole("button", { name: "检查并继续" }).click();
+  await page.getByRole("button", { name: "下一个" }).click();
   await page.getByRole("button", { name: "打开复习模式" }).click();
   await page.getByText("根据释义默写单词").waitFor();
   const reviewScreenshot = path.join(outputDirectory, "ielts-workbench-review.png");
@@ -105,8 +117,9 @@ try {
   const defaultSize = (await stat(defaultScreenshot)).size;
   const lightSize = (await stat(lightScreenshot)).size;
   const compactSize = (await stat(compactScreenshot)).size;
+  const learningActionsSize = (await stat(learningActionsScreenshot)).size;
   const reviewSize = (await stat(reviewScreenshot)).size;
-  if (defaultSize < 10_000 || lightSize < 10_000 || compactSize < 10_000 || reviewSize < 10_000) {
+  if (defaultSize < 10_000 || lightSize < 10_000 || compactSize < 10_000 || learningActionsSize < 10_000 || reviewSize < 10_000) {
     throw new Error("A captured screenshot is unexpectedly small or blank.");
   }
   if (consoleProblems.length > 0) {
@@ -121,6 +134,8 @@ try {
       lightSize,
       compactScreenshot,
       compactSize,
+      learningActionsScreenshot,
+      learningActionsSize,
       reviewScreenshot,
       reviewSize,
       nativeSpeechPlayed,

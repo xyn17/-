@@ -102,6 +102,10 @@ input[aria-invalid="true"], textarea[aria-invalid="true"] { border-color: #b9655
 .secondary-button { border: 1px solid #4b4b4b; color: #dedede; background: #292929; }
 .secondary-button:hover { background: #333333; }
 .primary-button svg, .secondary-button svg { width: 16px; }
+.primary-button:disabled, .secondary-button:disabled { opacity: 0.45; cursor: default; }
+.study-actions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 14px; }
+.study-actions button { min-width: 0; height: 40px; padding: 0 8px; font-size: 13px; white-space: nowrap; }
+.study-actions .primary-button { margin-top: 0; }
 
 .queue-label { flex: 0 0 auto; padding: 4px 7px; border: 1px solid #5c5c5c; border-radius: 3px; color: #bdbdbd; font: 10px Consolas, monospace; }
 .queue-label.due { border-color: #9a7047; color: #e6ad74; }

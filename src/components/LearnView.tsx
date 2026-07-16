@@ -1,5 +1,12 @@
 import { useEffect, useMemo, useState } from "react";
-import { Check, CircleAlert, Languages } from "lucide-react";
+import {
+  ArrowLeft,
+  ArrowRight,
+  Check,
+  CircleAlert,
+  Languages,
+  SkipForward,
+} from "lucide-react";
 
 import { checkLearningCopy } from "../domain/answer";
 import { completeLearning, getTodayLearnedIds } from "../domain/progress";
@@ -15,6 +22,10 @@ interface LearnViewProps {
 
 export function LearnView({ data, wordBank, onDataChange }: LearnViewProps) {
   const [setName, setSetName] = useState<"new" | "today">("new");
+  const [newIndex, setNewIndex] = useState(() => {
+    const index = wordBank.findIndex((word) => !data.progress[word.id]);
+    return index === -1 ? wordBank.length : index;
+  });
   const [repeatIndex, setRepeatIndex] = useState(0);
   const [wordCopy, setWordCopy] = useState("");
   const [meaningCopy, setMeaningCopy] = useState("");
@@ -26,8 +37,9 @@ export function LearnView({ data, wordBank, onDataChange }: LearnViewProps) {
   );
   const todayIds = getTodayLearnedIds(data, new Date());
   const entry = setName === "new"
-    ? wordBank.find((word) => !data.progress[word.id])
+    ? wordBank[newIndex]
     : wordById.get(todayIds[repeatIndex % Math.max(todayIds.length, 1)] ?? "");
+  const canGoPrevious = setName === "new" ? newIndex > 0 : repeatIndex > 0;
 
   useEffect(() => {
     setWordCopy("");
@@ -37,6 +49,22 @@ export function LearnView({ data, wordBank, onDataChange }: LearnViewProps) {
 
   useEffect(() => () => stopEnglish(), [entry?.id]);
 
+  const completeCurrent = () => {
+    if (!entry) return;
+    onDataChange((current) =>
+      completeLearning(current, entry.id, new Date(), setName === "today"),
+    );
+    if (setName === "today") {
+      setRepeatIndex((index) => index + 1);
+      return;
+    }
+
+    const nextIndex = wordBank.findIndex(
+      (word, index) => index > newIndex && !data.progress[word.id],
+    );
+    setNewIndex(nextIndex === -1 ? wordBank.length : nextIndex);
+  };
+
   const submit = (event: React.FormEvent) => {
     event.preventDefault();
     if (!entry || !checkLearningCopy({ word: wordCopy, meanings: meaningCopy }, entry)) {
@@ -44,10 +72,16 @@ export function LearnView({ data, wordBank, onDataChange }: LearnViewProps) {
       return;
     }
 
-    onDataChange((current) =>
-      completeLearning(current, entry.id, new Date(), setName === "today"),
-    );
-    if (setName === "today") setRepeatIndex((index) => index + 1);
+    completeCurrent();
+  };
+
+  const goPrevious = () => {
+    if (!canGoPrevious) return;
+    if (setName === "today") {
+      setRepeatIndex((index) => index - 1);
+    } else {
+      setNewIndex((index) => index - 1);
+    }
   };
 
   return (
@@ -97,7 +131,11 @@ export function LearnView({ data, wordBank, onDataChange }: LearnViewProps) {
           </div>
 
           {hasError && <p className="form-error" role="alert"><CircleAlert aria-hidden="true" />单词或释义尚未完整匹配</p>}
-          <button className="primary-button" type="submit"><Check aria-hidden="true" />检查并继续</button>
+          <div className="study-actions">
+            <button className="secondary-button" type="button" disabled={!canGoPrevious} onClick={goPrevious}><ArrowLeft aria-hidden="true" />上一个</button>
+            <button className="secondary-button" type="button" onClick={completeCurrent}><SkipForward aria-hidden="true" />跳过</button>
+            <button className="primary-button" type="submit"><ArrowRight aria-hidden="true" />下一个</button>
+          </div>
         </form>
       )}
     </section>
