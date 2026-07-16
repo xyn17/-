@@ -111,16 +111,18 @@ export function LearnView({ data, wordBank, onDataChange }: LearnViewProps) {
                 <div className="meaning-row" key={group.pos}><span>{group.pos}</span><p>{group.translations.join("；")}</p></div>
               ))}
             </div>
-            <div className="example-block">
-              <Languages aria-hidden="true" />
-              <div>
-                <div className="example-line">
-                  <p>{entry.example}</p>
-                  <SpeechButton id={`learn-example:${entry.id}`} text={entry.example} label="例句语音" />
+            {entry.example && entry.exampleTranslation && (
+              <div className="example-block">
+                <Languages aria-hidden="true" />
+                <div>
+                  <div className="example-line">
+                    <p>{entry.example}</p>
+                    <SpeechButton id={`learn-example:${entry.id}`} text={entry.example} label="例句语音" />
+                  </div>
+                  <span>{entry.exampleTranslation}</span>
                 </div>
-                <span>{entry.exampleTranslation}</span>
               </div>
-            </div>
+            )}
           </article>
 
           <div className="copy-fields">

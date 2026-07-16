@@ -6,13 +6,27 @@ export interface MeaningGroup {
   translations: string[];
 }
 
+export type ExampleLicense = "CC0 1.0" | "CC BY 2.0 FR";
+
+export interface ExampleSource {
+  provider: "Tatoeba";
+  matchedForm: string;
+  englishSentenceId: number;
+  englishAuthor: string;
+  englishLicense: ExampleLicense;
+  translationSentenceId: number;
+  translationAuthor: string;
+  translationLicense: ExampleLicense;
+}
+
 export interface WordEntry {
   id: string;
   word: string;
   phonetic: string;
   meanings: MeaningGroup[];
-  example: string;
-  exampleTranslation: string;
+  example?: string;
+  exampleTranslation?: string;
+  exampleSource?: ExampleSource;
 }
 
 export interface ReviewState {
@@ -53,4 +67,3 @@ export interface AppData {
   progress: Record<string, WordProgress>;
   lastMode: "home" | "learn" | "review";
 }
-

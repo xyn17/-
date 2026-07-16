@@ -67,14 +67,27 @@ describe("learning navigation", () => {
     expect(screen.getByRole("heading", { name: "beta" })).toBeInTheDocument();
     expect(screen.getByTestId("learned-ids")).toHaveTextContent("alpha");
   });
+
+  it("does not render a fabricated example when no sourced pair exists", () => {
+    const entryWithoutExample: WordEntry = {
+      ...wordBank[0],
+      example: undefined,
+      exampleTranslation: undefined,
+    };
+
+    render(<LearnHarness bank={[entryWithoutExample]} />);
+
+    expect(screen.getByRole("button", { name: "播放单词语音" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "播放例句语音" })).not.toBeInTheDocument();
+  });
 });
 
-function LearnHarness() {
+function LearnHarness({ bank = wordBank }: { bank?: WordEntry[] }) {
   const [data, setData] = useState<AppData>(() => createEmptyAppData());
 
   return (
     <>
-      <LearnView data={data} wordBank={wordBank} onDataChange={setData} />
+      <LearnView data={data} wordBank={bank} onDataChange={setData} />
       <output data-testid="learned-ids">
         {Object.keys(data.progress).join(",")}
       </output>
