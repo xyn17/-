@@ -41,11 +41,10 @@ export function completeLearning(
 export function getTodayLearnedIds(data: AppData, now: Date): string[] {
   const today = toLocalDateKey(now);
   return Object.values(data.progress)
-    .filter((progress) => toLocalDateKey(new Date(progress.lastLearnedAt)) === today)
+    .filter((progress) => toLocalDateKey(new Date(progress.learnedAt)) === today)
     .sort(
       (left, right) =>
-        new Date(left.lastLearnedAt).getTime() -
-        new Date(right.lastLearnedAt).getTime(),
+        new Date(left.learnedAt).getTime() - new Date(right.learnedAt).getTime(),
     )
     .map((progress) => progress.wordId);
 }
@@ -57,4 +56,3 @@ function toLocalDateKey(date: Date): string {
     String(date.getDate()).padStart(2, "0"),
   ].join("-");
 }
-

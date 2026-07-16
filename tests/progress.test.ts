@@ -47,6 +47,24 @@ describe("learning progress", () => {
 
     expect(getTodayLearnedIds(yesterday, now)).toEqual(["abandon"]);
   });
+
+  it("keeps today's repeat order stable after a word is repeated", () => {
+    const first = completeLearning(createEmptyAppData(), "abandon", now, false);
+    const second = completeLearning(
+      first,
+      "ability",
+      new Date("2026-07-16T03:00:00.000Z"),
+      false,
+    );
+    const repeated = completeLearning(
+      second,
+      "abandon",
+      new Date("2026-07-16T04:00:00.000Z"),
+      true,
+    );
+
+    expect(getTodayLearnedIds(repeated, now)).toEqual(["abandon", "ability"]);
+  });
 });
 
 describe("local persistence", () => {
@@ -60,6 +78,14 @@ describe("local persistence", () => {
 
   it("falls back safely when storage contains invalid data", () => {
     localStorage.setItem("ielts-workbench:data", "not-json");
+    expect(loadAppData()).toEqual(createEmptyAppData());
+  });
+
+  it("rejects progress records with an invalid structure", () => {
+    localStorage.setItem(
+      "ielts-workbench:data",
+      JSON.stringify({ version: 1, progress: { abandon: {} }, lastMode: "home" }),
+    );
     expect(loadAppData()).toEqual(createEmptyAppData());
   });
 });

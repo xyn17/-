@@ -7,9 +7,10 @@ import { fileURLToPath } from "node:url";
 import { _electron as electron } from "playwright";
 
 const require = createRequire(import.meta.url);
-const electronExecutable = require("electron");
 const scriptDirectory = path.dirname(fileURLToPath(import.meta.url));
 const projectRoot = path.resolve(scriptDirectory, "..");
+const packagedExecutable = process.env.IELTS_PACKAGED_APP;
+const electronExecutable = packagedExecutable ?? require("electron");
 const outputDirectory = path.resolve(
   process.argv[2] ?? path.join(projectRoot, "artifacts", "ui"),
 );
@@ -23,7 +24,9 @@ const firstWord = wordBank[0];
 const consoleProblems = [];
 const electronApp = await electron.launch({
   executablePath: electronExecutable,
-  args: [projectRoot],
+  args: packagedExecutable
+    ? [`--user-data-dir=${path.join(outputDirectory, "profile")}`]
+    : [projectRoot],
   cwd: projectRoot,
   env: { ...process.env, VITE_DEV_SERVER_URL: "" },
 });
