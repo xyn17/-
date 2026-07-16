@@ -53,6 +53,7 @@ def parse_args() -> argparse.Namespace:
 def parse_meanings(translation: str) -> list[dict[str, Any]]:
     groups: dict[str, list[str]] = {}
     current_pos = "meaning."
+    translation = translation.replace("\\r\\n", "\n").replace("\\n", "\n")
 
     for raw_line in translation.splitlines():
         line = DOMAIN_PATTERN.sub("", raw_line.strip())
@@ -182,4 +183,3 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
-

@@ -18,6 +18,11 @@ describe("offline IELTS word bank", () => {
       expect(entry.meanings.every((group) => group.translations.length > 0)).toBe(
         true,
       );
+      expect(
+        entry.meanings.every((group) =>
+          group.translations.every((translation) => !translation.includes("\\n")),
+        ),
+      ).toBe(true);
       expect(entry.example).not.toBe("");
       expect(entry.exampleTranslation).not.toBe("");
     }

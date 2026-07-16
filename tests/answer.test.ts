@@ -37,6 +37,22 @@ describe("answer checking", () => {
     ).toBe(false);
   });
 
+  it("keeps punctuation inside a copied meaning from splitting the answer", () => {
+    const entry: WordEntry = {
+      ...word,
+      id: "in",
+      word: "in",
+      meanings: [{ pos: "prep.", translations: ["在...期间", "在...之内"] }],
+    };
+
+    expect(
+      checkLearningCopy(
+        { word: "in", meanings: "在...期间；在...之内" },
+        entry,
+      ),
+    ).toBe(true);
+  });
+
   it("accepts one known Chinese translation for every part of speech", () => {
     expect(
       checkMeaningAnswers({ "v.": "抛弃", "n.": "放纵" }, word),
@@ -48,4 +64,3 @@ describe("answer checking", () => {
     });
   });
 });
-

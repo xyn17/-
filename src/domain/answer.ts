@@ -4,7 +4,8 @@ import type {
   WordEntry,
 } from "./types";
 
-const SEPARATOR_PATTERN = /[\s,，、;；。.!！?？:：/|()（）\[\]【】]+/u;
+const MEANING_SEPARATOR_PATTERN = /[\r\n\t,，、;；|]+/u;
+const NORMALIZATION_PATTERN = /[\s,，、;；。.!！?？:：/|()（）\[\]【】]+/gu;
 
 export function checkEnglishAnswer(answer: string, entry: WordEntry): boolean {
   return normalizeEnglish(answer) === normalizeEnglish(entry.word);
@@ -43,7 +44,7 @@ export function checkMeaningAnswers(
 }
 
 export function normalizeChinese(value: string): string {
-  return value.normalize("NFKC").trim().replace(SEPARATOR_PATTERN, "");
+  return value.normalize("NFKC").trim().replace(NORMALIZATION_PATTERN, "");
 }
 
 function normalizeEnglish(value: string): string {
@@ -53,7 +54,7 @@ function normalizeEnglish(value: string): string {
 function splitChinese(value: string): string[] {
   return value
     .normalize("NFKC")
-    .split(SEPARATOR_PATTERN)
+    .split(MEANING_SEPARATOR_PATTERN)
     .map(normalizeChinese)
     .filter(Boolean);
 }
@@ -69,4 +70,3 @@ function isMeaningMatch(candidate: string, accepted: string): boolean {
     (accepted.length >= 2 && candidate.includes(accepted))
   );
 }
-
