@@ -67,7 +67,7 @@ button { color: inherit; }
 .segmented-control button.active { color: #f2f2f2; background: #343434; }
 .word-sheet { margin: 0 0 22px; }
 .word-title { display: grid; gap: 5px; margin-bottom: 14px; }
-.word-title h2 { min-width: 0; margin: 0; color: #f2f2f2; font: 600 32px/1.15 Consolas, monospace; overflow-wrap: anywhere; }
+.word-title h2 { min-width: 0; margin: 0; color: #d6d6d6; font: 600 13px/1.6 Consolas, monospace; overflow-wrap: anywhere; }
 .word-title span { color: #9dc98f; font: 13px Consolas, monospace; overflow-wrap: anywhere; }
 .spoken-word-line { min-width: 0; display: flex; align-items: center; gap: 10px; }
 .spoken-word-line h2, .spoken-word-line strong { min-width: 0; overflow-wrap: anywhere; }
@@ -113,7 +113,7 @@ input[aria-invalid="true"], textarea[aria-invalid="true"] { border-color: #b9655
 .question-kind { margin: 0 0 13px; color: #9b9b9b; font: 12px Consolas, monospace; }
 .review-prompt { margin-bottom: 20px; }
 .review-word { display: grid; gap: 5px; margin: 5px 0 22px; }
-.review-word strong { color: #f3f3f3; font: 600 34px Consolas, monospace; overflow-wrap: anywhere; }
+.review-word strong { color: #d6d6d6; font: 600 13px/1.6 Consolas, monospace; overflow-wrap: anywhere; }
 .review-word span { color: #9dc98f; font: 13px Consolas, monospace; }
 .pos-answer-list { display: grid; gap: 10px; }
 .pos-answer-list label { display: grid; grid-template-columns: 54px minmax(0, 1fr); align-items: center; gap: 10px; }
@@ -183,7 +183,7 @@ input[aria-invalid="true"], textarea[aria-invalid="true"] { border-color: #b9655
 [data-theme="light"] .segmented-control { border-color: #cbd3da; background: #e8edf2; }
 [data-theme="light"] .segmented-control button { color: #687480; }
 [data-theme="light"] .segmented-control button.active { color: #27323c; background: #ffffff; }
-[data-theme="light"] .word-title h2, [data-theme="light"] .review-word strong { color: #1f2933; }
+[data-theme="light"] .word-title h2, [data-theme="light"] .review-word strong { color: #3e4a55; }
 [data-theme="light"] .word-title span, [data-theme="light"] .review-word span { color: #4f8a43; }
 [data-theme="light"] .speech-button { border-color: #bcc7d1; color: #4f8a43; background: #ffffff; }
 [data-theme="light"] .speech-button:hover { border-color: #729867; background: #eef5ef; }
@@ -230,7 +230,6 @@ input[aria-invalid="true"], textarea[aria-invalid="true"] { border-color: #b9655
   .home-view, .study-view { padding: 16px; }
   .view-heading-row { align-items: flex-start; flex-direction: column; }
   .stats-strip div { padding: 0 10px; }
-  .word-title h2, .review-word strong { font-size: 28px; }
   .result-actions { flex-direction: column; }
   .result-actions button { width: 100%; }
 }

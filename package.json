@@ -1,6 +1,6 @@
 {
   "name": "ielts-workbench",
-  "version": "0.6.1",
+  "version": "0.6.2",
   "private": true,
   "description": "A discreet offline IELTS vocabulary desktop workbench.",
   "main": "dist-electron/main.js",
