@@ -1,6 +1,6 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { useState } from "react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { ReviewView } from "../src/components/ReviewView";
 import type { AppData, ReviewState, WordEntry, WordProgress } from "../src/domain/types";
@@ -24,7 +24,10 @@ const wordBank: WordEntry[] = [
 ];
 
 describe("review navigation and self-assessment", () => {
-  afterEach(() => cleanup());
+  afterEach(() => {
+    cleanup();
+    vi.useRealTimers();
+  });
 
   it("records an unknown answer immediately and shows only previous and next", () => {
     render(<ReviewHarness />);
@@ -99,10 +102,33 @@ describe("review navigation and self-assessment", () => {
     expect(screen.getByTestId("alpha-lapses")).toHaveTextContent("1");
     expect(screen.getByTestId("alpha-correct-streak")).toHaveTextContent("0");
   });
+
+  it("keeps the current question pinned while another review becomes due", () => {
+    const now = new Date("2026-07-21T03:00:00.000Z");
+    vi.useFakeTimers();
+    vi.setSystemTime(now);
+    render(<ReviewHarness initialData={createReorderingReviewData(now)} />);
+
+    expect(screen.getByText("第一个字母；开端")).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText("英文单词"), {
+      target: { value: "alph" },
+    });
+
+    vi.setSystemTime(new Date(now.getTime() + 2_000));
+    fireEvent.change(screen.getByLabelText("英文单词"), {
+      target: { value: "alpha" },
+    });
+
+    expect(screen.getByText("第一个字母；开端")).toBeInTheDocument();
+    expect(screen.queryByText("第二个字母")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "下一个" }));
+    expect(screen.getByText("回答正确")).toBeInTheDocument();
+    expect(screen.getByText("alpha · n. 第一个字母；开端 / adj. 首要的；第一的")).toBeInTheDocument();
+  });
 });
 
-function ReviewHarness() {
-  const [data, setData] = useState<AppData>(() => createReviewData());
+function ReviewHarness({ initialData = createReviewData() }: { initialData?: AppData }) {
+  const [data, setData] = useState<AppData>(() => initialData);
   const alphaReview = data.progress.alpha.wordToTranslation;
 
   return (
@@ -118,6 +144,35 @@ function ReviewHarness() {
       <output data-testid="alpha-correct-streak">{alphaReview.correctStreak}</output>
     </>
   );
+}
+
+function createReorderingReviewData(now: Date): AppData {
+  const data = createReviewData();
+  data.progress.alpha.translationToWord = {
+    stage: 0,
+    dueAt: new Date(now.getTime() + 60_000).toISOString(),
+    lapses: 1,
+    correctStreak: 0,
+  };
+  data.progress.alpha.wordToTranslation = {
+    stage: 7,
+    dueAt: new Date(now.getTime() + 86_400_000).toISOString(),
+    lapses: 0,
+    correctStreak: 4,
+  };
+  data.progress.beta.translationToWord = {
+    stage: 0,
+    dueAt: new Date(now.getTime() + 1_000).toISOString(),
+    lapses: 0,
+    correctStreak: 0,
+  };
+  data.progress.beta.wordToTranslation = {
+    stage: 7,
+    dueAt: new Date(now.getTime() + 86_400_000).toISOString(),
+    lapses: 0,
+    correctStreak: 4,
+  };
+  return data;
 }
 
 function createReviewData(): AppData {

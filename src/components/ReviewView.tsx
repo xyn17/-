@@ -42,13 +42,24 @@ export function ReviewView({ data, wordBank, onDataChange, onOpenLearning }: Rev
   const [forcedItem, setForcedItem] = useState<ReviewQueueItem | null>(null);
   const [lastCompletedWordId, setLastCompletedWordId] = useState<string | null>(null);
   const [history, setHistory] = useState<ReviewHistoryEntry[]>([]);
+  const [pinnedItem, setPinnedItem] = useState<ReviewQueueItem | null>(() =>
+    selectReviewQueue(Object.values(data.progress), new Date())[0] ?? null,
+  );
 
   const wordById = useMemo(() => new Map(wordBank.map((entry) => [entry.id, entry])), [wordBank]);
   const queue = selectReviewQueue(Object.values(data.progress), new Date());
   const nextDifferentWord = queue.find((candidate) => candidate.wordId !== lastCompletedWordId);
-  const item = heldItem ?? forcedItem ?? nextDifferentWord ?? queue[0];
+  const nextItem = nextDifferentWord ?? queue[0] ?? null;
+  const nextItemKey = nextItem ? `${nextItem.wordId}:${nextItem.direction}:${nextItem.dueAt}` : "empty";
+  const item = heldItem ?? forcedItem ?? pinnedItem ?? nextItem;
   const entry = item ? wordById.get(item.wordId) : undefined;
   const questionKey = item ? `${item.wordId}:${item.direction}:${item.dueAt}` : "empty";
+
+  useEffect(() => {
+    if (!heldItem && !forcedItem && !pinnedItem && nextItem) {
+      setPinnedItem(nextItem);
+    }
+  }, [heldItem, forcedItem, pinnedItem, nextItemKey]);
 
   useEffect(() => {
     setWordAnswer("");
@@ -76,6 +87,7 @@ export function ReviewView({ data, wordBank, onDataChange, onOpenLearning }: Rev
     if (!progressBeforeReview) return;
 
     if (holdCurrent) setHeldItem(item);
+    setPinnedItem(null);
     setForcedItem(null);
     setLastCompletedWordId(item.wordId);
     setHistory((current) => [...current, { item, progress: progressBeforeReview }]);
@@ -108,6 +120,7 @@ export function ReviewView({ data, wordBank, onDataChange, onOpenLearning }: Rev
     if (!previous) return;
 
     setHeldItem(null);
+    setPinnedItem(null);
     setForcedItem(previous.item);
     setLastCompletedWordId(null);
     setResult(null);
